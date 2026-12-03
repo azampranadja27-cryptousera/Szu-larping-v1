@@ -292,31 +292,76 @@ local function makeSparkles(char)
     local folder = Instance.new("Folder")
     folder.Name = "SZU_V22_Sparkles"
     folder.Parent = char
+
     runtime.Sparkles = task.spawn(function()
         while folder.Parent and root.Parent do
-            task.wait(rng:NextNumber(0.35, 0.9))
-            local count = rng:NextInteger(1, 4)
+            task.wait(rng:NextNumber(0.28, 0.72))
+            local count = rng:NextInteger(2, 5)
             for _ = 1, count do
-                local size = rng:NextNumber(0.14, 0.32)
-                local spark = makeNeonPart(
-                    folder, "DivineSparkle", Vector3.new(size, size, size),
-                    C.ice,
-                    CFrame.new(root.Position + Vector3.new(
-                        rng:NextNumber(-2.2, 2.2), rng:NextNumber(-0.7, 2.8), rng:NextNumber(-2.2, 2.2)
-                    )),
-                    Enum.PartType.Ball
+                if not folder.Parent or not root.Parent then break end
+
+                local size = rng:NextNumber(0.38, 0.72)
+                local position = root.Position + Vector3.new(
+                    rng:NextNumber(-2.4, 2.4),
+                    rng:NextNumber(-0.5, 3.0),
+                    rng:NextNumber(-2.4, 2.4)
                 )
+                local sparkle = Instance.new("Part")
+                sparkle.Name = "DivineTwinkle"
+                sparkle.Size = Vector3.new(size * 0.22, size * 1.8, size * 0.22)
+                sparkle.Color = C.ice
+                sparkle.Material = Enum.Material.Neon
+                sparkle.Anchored = true
+                sparkle.CanCollide = false
+                sparkle.CanTouch = false
+                sparkle.CanQuery = false
+                sparkle.CastShadow = false
+                sparkle.CFrame = CFrame.new(position) * CFrame.Angles(
+                    math.rad(rng:NextInteger(-12, 12)),
+                    math.rad(rng:NextInteger(0, 180)),
+                    math.rad(45)
+                )
+                sparkle.Parent = folder
+
+                local cross = Instance.new("Part")
+                cross.Name = "TwinkleCross"
+                cross.Size = Vector3.new(size * 1.15, size * 0.18, size * 0.18)
+                cross.Color = C.blue
+                cross.Material = Enum.Material.Neon
+                cross.Anchored = true
+                cross.CanCollide = false
+                cross.CanTouch = false
+                cross.CanQuery = false
+                cross.CastShadow = false
+                cross.CFrame = sparkle.CFrame
+                cross.Parent = folder
+
                 local light = Instance.new("PointLight")
-                light.Color = C.blue
-                light.Brightness = 2
-                light.Range = 6
-                light.Parent = spark
-                local tween = TweenService:Create(spark, TweenInfo.new(0.85), {
-                    Transparency = 1, Size = Vector3.new(0.015, 0.015, 0.015),
-                })
-                tween:Play()
-                tween.Completed:Connect(function()
-                    if spark.Parent then spark:Destroy() end
+                light.Color = C.ice
+                light.Brightness = rng:NextNumber(2.5, 4.5)
+                light.Range = rng:NextNumber(7, 11)
+                light.Parent = sparkle
+
+                local duration = rng:NextNumber(0.75, 1.15)
+                local targetPosition = position + Vector3.new(
+                    rng:NextNumber(-0.35, 0.35),
+                    rng:NextNumber(0.45, 1.15),
+                    rng:NextNumber(-0.35, 0.35)
+                )
+                local info = TweenInfo.new(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+                TweenService:Create(sparkle, info, {
+                    CFrame = CFrame.new(targetPosition) * CFrame.Angles(0, math.rad(90), math.rad(45)),
+                    Transparency = 1,
+                    Size = Vector3.new(0.015, size * 2.2, 0.015),
+                }):Play()
+                TweenService:Create(cross, info, {
+                    CFrame = CFrame.new(targetPosition) * CFrame.Angles(0, math.rad(90), math.rad(-45)),
+                    Transparency = 1,
+                    Size = Vector3.new(size * 1.6, 0.015, 0.015),
+                }):Play()
+                task.delay(duration + 0.05, function()
+                    if sparkle.Parent then sparkle:Destroy() end
+                    if cross.Parent then cross:Destroy() end
                 end)
             end
         end
@@ -395,9 +440,9 @@ end
 local function refreshCheckboxes()
     for key, box in pairs(checkboxes) do
         if box and box.Parent then
-            box.Text = enabled[key] and "✓" or ""
             box.BackgroundColor3 = enabled[key] and C.blue or C.navy
-            box.TextTransparency = enabled[key] and 0 or 1
+            local tick = box:FindFirstChild("Tick")
+            if tick then tick.Visible = enabled[key] end
         end
     end
 end
@@ -529,7 +574,7 @@ local header = Instance.new("TextButton")
 header.Size = UDim2.new(1, -58, 0, 40)
 header.Position = UDim2.fromOffset(12, 5)
 header.BackgroundTransparency = 1
-header.Text = "SZU  ▣"
+header.Text = "SZU  ▣  •  BY AETHER & AZAM"
 header.TextColor3 = C.white
 header.Font = Enum.Font.GothamBlack
 header.TextSize = 23
@@ -622,19 +667,31 @@ local function addToggle(order, key, title)
     label.TextXAlignment = Enum.TextXAlignment.Left
     label.Parent = row
 
-    local box = Instance.new("TextLabel")
+    local box = Instance.new("Frame")
     box.Name = "Checkbox"
-    box.Size = UDim2.fromOffset(22, 22)
-    box.Position = UDim2.new(1, -34, 0.5, -11)
+    box.Size = UDim2.fromOffset(20, 20)
+    box.Position = UDim2.new(1, -33, 0.5, -10)
     box.BackgroundColor3 = C.navy
-    box.BorderSizePixel = 1
-    box.BorderColor3 = C.ice
-    box.Font = Enum.Font.GothamBlack
-    box.Text = ""
-    box.TextColor3 = C.white
-    box.TextSize = 15
+    box.BorderSizePixel = 0
     box.Parent = row
-    -- Deliberately no UICorner: a square checkbox like Roblox UI.
+    -- Square Roblox-style checkbox: crisp corners, thin outline, blue fill when checked.
+    local boxStroke = Instance.new("UIStroke")
+    boxStroke.Color = C.ice
+    boxStroke.Thickness = 1.4
+    boxStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    boxStroke.Parent = box
+
+    local tick = Instance.new("TextLabel")
+    tick.Name = "Tick"
+    tick.BackgroundTransparency = 1
+    tick.Size = UDim2.fromScale(1, 1)
+    tick.Position = UDim2.fromOffset(0, -1)
+    tick.Font = Enum.Font.GothamBlack
+    tick.Text = "✓"
+    tick.TextColor3 = C.white
+    tick.TextSize = 15
+    tick.Visible = false
+    tick.Parent = box
     checkboxes[key] = box
     row.Activated:Connect(function() enableFeature(key) end)
 end
@@ -696,7 +753,7 @@ footer.BackgroundTransparency = 1
 footer.Position = UDim2.new(0, 6, 1, -30)
 footer.Size = UDim2.new(1, -12, 0, 14)
 footer.Font = Enum.Font.Gotham
-footer.Text = "BY AETHER & AXAM • CLIENT-SIDE PREVIEW"
+footer.Text = "BY AETHER & AZAM • CLIENT-SIDE PREVIEW"
 footer.TextColor3 = C.muted
 footer.TextSize = 8
 footer.Parent = panel
