@@ -402,15 +402,54 @@ local function refreshCheckboxes()
     end
 end
 
+local function disableFeature(key)
+    enabled[key] = false
+    local char = player.Character
+    if char then
+        if key == "Korblox" or key == "Headless" then
+            -- Restore only the body parts changed by these local preview toggles.
+            for part, value in pairs(originalParts) do
+                if part and part.Parent then
+                    part.LocalTransparencyModifier = value
+                end
+            end
+            for decal, value in pairs(originalDecals) do
+                if decal and decal.Parent then decal.Transparency = value end
+            end
+            table.clear(originalParts)
+            table.clear(originalDecals)
+            applyBody(char)
+        elseif key == "Dominus" or key == "Valkyrie" then
+            removeFolder(char, "SZU_V22_" .. key)
+        elseif key == "Tag" then
+            removeFolder(char, "SZU_V22_Tag")
+        elseif key == "BlueEyes" then
+            makeBlueEyes(char) -- removes the eye effect when disabled
+        elseif key == "Money" then
+            stopRuntime("Money")
+            removeFolder(char, "SZU_V22_Money")
+        elseif key == "Lightning" then
+            stopRuntime("Lightning")
+            removeFolder(char, "SZU_V22_Lightning")
+        elseif key == "Sparkles" then
+            stopRuntime("Sparkles")
+            removeFolder(char, "SZU_V22_Sparkles")
+        end
+    end
+    refreshCheckboxes()
+    setStatus(key .. " OFF", false)
+end
+
 local function enableFeature(key)
     if not masterEnabled then
-        setStatus("Activate SZU first.", true)
+        setStatus("Tap MASTER ON first.", true)
         return
     end
     if enabled[key] then
-        setStatus(key .. " is locked ON • use MASTER OFF to disable.", false)
+        disableFeature(key)
         return
     end
+
     enabled[key] = true
     local char = player.Character
     if char then
@@ -424,13 +463,14 @@ local function enableFeature(key)
         end
     end
     refreshCheckboxes()
-    setStatus(key .. " ON • locked until MASTER OFF", false)
+    setStatus(key .. " ON", false)
 end
 
 local function masterOff()
     masterEnabled = false
     for key in pairs(enabled) do enabled[key] = false end
     for key in pairs(runtime) do stopRuntime(key) end
+
     local char = player.Character
     if char then
         for _, name in ipairs({
@@ -457,7 +497,12 @@ local function masterOff()
     table.clear(originalParts)
     table.clear(originalDecals)
     refreshCheckboxes()
-    setStatus("MASTER OFF • all visuals disabled", false)
+    setStatus("MASTER OFF • all selected visuals cleared", false)
+end
+
+local function masterOn()
+    masterEnabled = true
+    setStatus("MASTER ON • choose any features below", false)
 end
 
 -- Interface
@@ -528,7 +573,7 @@ statusLabel.Parent = panel
 local scroll = Instance.new("ScrollingFrame")
 scroll.Name = "FeatureScroll"
 scroll.Position = UDim2.fromOffset(10, 94)
-scroll.Size = UDim2.new(1, -20, 1, -128)
+scroll.Size = UDim2.new(1, -20, 1, -178)
 scroll.BackgroundColor3 = C.inner
 scroll.BorderSizePixel = 0
 scroll.ScrollBarThickness = 5
@@ -618,15 +663,37 @@ addToggle(6, "Lightning", "RANDOM LIGHTNING • 1–5 PER BURST")
 addToggle(7, "BlueEyes", "BLUE FLAME EYES")
 addToggle(8, "Sparkles", "DIVINE SPARKLES • RANDOM")
 addToggle(9, "Tag", "SZU VERIFIED NAME TAG")
-addAction(10, "MASTER OFF • DISABLE EVERYTHING", masterOff, Color3.fromRGB(125, 35, 55))
-addAction(11, "MASTER ON • ALLOW FEATURES", function()
-    masterEnabled = true
-    setStatus("MASTER ON • choose your visuals", false)
-end, Color3.fromRGB(22, 100, 72))
+local masterOffButton = Instance.new("TextButton")
+masterOffButton.Name = "MasterOff"
+masterOffButton.Position = UDim2.new(0, 10, 1, -76)
+masterOffButton.Size = UDim2.new(0.5, -14, 0, 34)
+masterOffButton.BackgroundColor3 = Color3.fromRGB(125, 35, 55)
+masterOffButton.BorderSizePixel = 0
+masterOffButton.Font = Enum.Font.GothamBlack
+masterOffButton.Text = "MASTER OFF"
+masterOffButton.TextColor3 = C.white
+masterOffButton.TextSize = 10
+masterOffButton.Parent = panel
+Instance.new("UICorner", masterOffButton).CornerRadius = UDim.new(0, 5)
+masterOffButton.Activated:Connect(masterOff)
+
+local masterOnButton = Instance.new("TextButton")
+masterOnButton.Name = "MasterOn"
+masterOnButton.Position = UDim2.new(0.5, 4, 1, -76)
+masterOnButton.Size = UDim2.new(0.5, -14, 0, 34)
+masterOnButton.BackgroundColor3 = Color3.fromRGB(22, 100, 72)
+masterOnButton.BorderSizePixel = 0
+masterOnButton.Font = Enum.Font.GothamBlack
+masterOnButton.Text = "MASTER ON"
+masterOnButton.TextColor3 = C.white
+masterOnButton.TextSize = 10
+masterOnButton.Parent = panel
+Instance.new("UICorner", masterOnButton).CornerRadius = UDim.new(0, 5)
+masterOnButton.Activated:Connect(masterOn)
 
 local footer = Instance.new("TextLabel")
 footer.BackgroundTransparency = 1
-footer.Position = UDim2.new(0, 6, 1, -20)
+footer.Position = UDim2.new(0, 6, 1, -30)
 footer.Size = UDim2.new(1, -12, 0, 14)
 footer.Font = Enum.Font.Gotham
 footer.Text = "BY AETHER & AXAM • CLIENT-SIDE PREVIEW"
@@ -641,6 +708,8 @@ minimize.Activated:Connect(function()
     statusLabel.Visible = not minimized
     subtitle.Visible = not minimized
     footer.Visible = not minimized
+    masterOffButton.Visible = not minimized
+    masterOnButton.Visible = not minimized
     panel.Size = minimized and UDim2.fromOffset(320, 52) or UDim2.fromOffset(320, 510)
     minimize.Text = minimized and "+" or "—"
 end)
